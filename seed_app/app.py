@@ -2,11 +2,11 @@
 It has NO consent checks and NO erasure logic. That is your job."""
 import sqlite3, json, os, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from privacy_engine.db import init_governance_tables
+from privacy_engine.db import DB_PATH, SEED_DIR, init_governance_tables
 from privacy_engine.middleware import check_marketing_send, filter_admin_export
 from privacy_engine.router import handle_privacy_get, handle_privacy_post
 init_governance_tables()
-HERE=os.path.dirname(os.path.abspath(__file__)); DB=os.path.join(HERE,"shop.db")
+HERE=SEED_DIR; DB=DB_PATH
 def q(sql,a=()):
     c=sqlite3.connect(DB); c.row_factory=sqlite3.Row; r=[dict(x) for x in c.execute(sql,a)]; c.close(); return r
 def log(f,line): open(os.path.join(HERE,"logs",f),"a").write(time.strftime("%Y-%m-%d %H:%M:%S ")+line+"\n")

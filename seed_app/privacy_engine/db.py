@@ -4,7 +4,33 @@ import shutil
 import sqlite3
 import datetime as dt
 
-SEED_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SOURCE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _resolve_runtime_dir() -> str:
+    if os.environ.get("VERCEL") == "1" or not os.access(SOURCE_DIR, os.W_OK):
+        tmp_dir = os.path.join("/tmp", "paradox_seed_app")
+        if not os.path.exists(os.path.join(tmp_dir, "shop.db")):
+            os.makedirs(tmp_dir, exist_ok=True)
+            for fname in ("shop.db", "seed.py"):
+                src_f = os.path.join(SOURCE_DIR, fname)
+                if os.path.exists(src_f):
+                    shutil.copy2(src_f, os.path.join(tmp_dir, fname))
+            for folder in ("data", "logs"):
+                src_d = os.path.join(SOURCE_DIR, folder)
+                dst_d = os.path.join(tmp_dir, folder)
+                if os.path.exists(src_d):
+                    for root, _, files in os.walk(src_d):
+                        rel = os.path.relpath(root, src_d)
+                        troot = dst_d if rel == "." else os.path.join(dst_d, rel)
+                        os.makedirs(troot, exist_ok=True)
+                        for fn in files:
+                            shutil.copy2(os.path.join(root, fn), os.path.join(troot, fn))
+        return tmp_dir
+    return SOURCE_DIR
+
+
+SEED_DIR = _resolve_runtime_dir()
 DB_PATH = os.path.join(SEED_DIR, "shop.db")
 SNAPSHOT_DIR = os.path.join(SEED_DIR, "_clean_snapshot")
 
