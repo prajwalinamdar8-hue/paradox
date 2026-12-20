@@ -1,0 +1,13 @@
+{
+  "user_id": "user_408",
+  "created_at": "2026-12-07T19:58:44.923952+00:00",
+  "location_ping": {
+    "city": "Westview",
+    "lat": 37.77,
+    "lon": -122.47
+  },
+  "marketing_segments": [
+    "accessories"
+  ],
+  "device_fingerprint": "fp_synth_user_408_v1"
+}

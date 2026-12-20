@@ -1,0 +1,14 @@
+{
+  "user_id": "user_401",
+  "created_at": "2026-11-24T19:58:44.923952+00:00",
+  "location_ping": {
+    "city": "Springfield",
+    "lat": 37.7,
+    "lon": -122.4
+  },
+  "marketing_segments": [
+    "electronics",
+    "seasonal_deals"
+  ],
+  "device_fingerprint": "fp_synth_user_401_v1"
+}

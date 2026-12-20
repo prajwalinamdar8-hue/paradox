@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Privacy Governance Control Room — The Consent Paradox</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: #0f172a;
+    --panel-border: #1e293b;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --ok: #10b981;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: var(--bg); color: var(--text);
+  }
+  .container { max-width: 1280px; margin: 0 auto; }
+  .topbar {
+    display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between;
+    background: var(--panel); border: 1px solid var(--panel-border); border-radius: 14px; padding: 16px 20px; margin-bottom: 20px;
+  }
+  .brand h1 { margin: 0; font-size: 20px; color: var(--accent); }
+  .brand p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+  .controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  input, button {
+    font: inherit; border-radius: 8px; border: 1px solid #334155; padding: 8px 12px;
+    background: #1e293b; color: var(--text);
+  }
+  button { cursor: pointer; font-weight: 600; font-size: 13px; transition: opacity .15s; }
+  button:hover { opacity: 0.9; }
+  .btn-primary { background: #0284c7; border-color: #0369a1; }
+  .btn-ok { background: #059669; border-color: #047857; }
+  .btn-warn { background: #d97706; border-color: #b45309; }
+  .btn-danger { background: #dc2626; border-color: #b91c1c; }
+  .pill {
+    padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    background: #064e3b; color: #34d399; border: 1px solid #059669;
+  }
+  .pill.erased { background: #450a0a; color: #fca5a5; border-color: #dc2626; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(560px, 1fr)); gap: 18px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--panel-border); border-radius: 14px; padding: 18px;
+  }
+  .card h2 { margin: 0 0 6px; font-size: 16px; color: #f8fafc; }
+  .card .sub { margin: 0 0 14px; font-size: 12px; color: var(--muted); }
+  .consent-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 12px; border: 1px solid #1e293b; border-radius: 10px; margin-bottom: 8px; background: #0b1220;
+  }
+  .consent-title { font-weight: 600; font-size: 13px; }
+  .consent-desc { font-size: 12px; color: var(--muted); }
+  .toggle-btn { min-width: 105px; }
+  .toggle-btn.on { background: #065f46; border-color: #10b981; color: #d1fae5; }
+  .toggle-btn.off { background: #7f1d1d; border-color: #ef4444; color: #fee2e2; }
+  .test-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  pre {
+    background: #020617; border: 1px solid #1e293b; border-radius: 10px; padding: 12px;
+    font-size: 12px; overflow-x: auto; max-height: 210px; color: #cbd5e1; margin: 10px 0 0;
+  }
+  .layer-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+  .stat {
+    background: #0b1220; border: 1px solid #1e293b; border-radius: 10px; padding: 10px;
+  }
+  .stat .k { font-size: 11px; color: var(--muted); }
+  .stat .v { font-size: 18px; font-weight: 700; color: var(--accent); margin-top: 3px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 10px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid #1e293b; }
+  th { color: var(--muted); font-weight: 600; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: #7dd3fc; }
+  .banner {
+    padding: 10px 12px; border-radius: 8px; font-size: 13px; margin-top: 10px; display: none;
+  }
+  .banner.ok { display: block; background: #064e3b; border: 1px solid #10b981; color: #d1fae5; }
+  .banner.bad { display: block; background: #7f1d1d; border: 1px solid #ef4444; color: #fee2e2; }
+  .scroll-box { max-height: 260px; overflow-y: auto; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="topbar">
+    <div class="brand">
+      <h1>The Consent Paradox — Privacy Governance Control Room</h1>
+      <p>Live Middleware Enforcement &bull; SHA-256 Hash-Chained Audit &bull; 6-Layer Smart Erasure</p>
+    </div>
+    <div class="controls">
+      <label for="userIdInput" style="font-size:13px;color:var(--muted)">Subject ID:</label>
+      <input id="userIdInput" value="user_402" style="width:130px" />
+      <button class="btn-primary" onclick="refreshAll()">Load Subject</button>
+      <button class="btn-warn" onclick="resetDemo()">Reset Demo Data</button>
+      <span id="statusPill" class="pill">ACTIVE</span>
+    </div>
+  </div>
+
+  <div class="grid">
+    <!-- Panel 1: Granular Consent & Kill Switch -->
+    <div class="card">
+      <h2>1. Granular Consent &amp; Active Kill Switch</h2>
+      <p class="sub">Each data field + purpose is independently controlled. Withdrawing consent immediately blocks live app routes.</p>
+      <div id="consentsList"></div>
+      <div class="test-bar">
+        <button class="btn-danger" onclick="simulateCmWebhook()">Simulate External Consent Manager Withdrawal</button>
+        <button class="btn-primary" onclick="publishPolicyV2()">Publish Policy Update (v2.0)</button>
+      </div>
+      <div class="test-bar">
+        <button class="btn-warn" onclick="testRoute('POST', '/api/marketing/send/' + uid())">Test POST /api/marketing/send</button>
+        <button onclick="testRoute('GET', '/api/users/' + uid())">Test GET /api/users</button>
+        <button onclick="testRoute('GET', '/api/orders/' + uid())">Test GET /api/orders</button>
+      </div>
+      <pre id="routeResult">Click a route test button above to observe live middleware enforcement...</pre>
+    </div>
+
+    <!-- Panel 2: Multi-Layer PII Footprint & Smart Erasure -->
+    <div class="card">
+      <h2>2. Multi-Layer PII Map &amp; Smart Erasure</h2>
+      <p class="sub">Anonymizes PII across SQLite + 5 JSON/log layers while preserving orders &amp; foreign keys (Zero Broken Links).</p>
+      <div class="layer-grid" id="footprintGrid"></div>
+      <div class="test-bar">
+        <button class="btn-danger" onclick="runErasure()">Execute On-Demand Erasure</button>
+        <button class="btn-warn" onclick="sendNotice()">Send Retention Advance Notice</button>
+        <button class="btn-primary" onclick="triggerExpiry()">Trigger Retention Expiry Now</button>
+      </div>
+      <pre id="retentionInfo">Loading retention policy...</pre>
+    </div>
+
+    <!-- Panel 3: Tamper-Evident Audit Log -->
+    <div class="card">
+      <h2>3. Tamper-Evident Audit Log (SHA-256 Chain)</h2>
+      <p class="sub">Every grant, withdrawal, blocked action, and erasure is hash-chained to the previous entry.</p>
+      <div class="test-bar">
+        <button class="btn-ok" onclick="verifyAudit()">Verify Log Integrity</button>
+        <button class="btn-danger" onclick="simulateTamper()">Simulate DB Tamper</button>
+      </div>
+      <div id="verifyBanner" class="banner"></div>
+      <div class="scroll-box">
+        <table>
+          <thead><tr><th>#</th><th>Action</th><th>Field &rarr; Purpose</th><th>Prev Hash</th><th>Entry Hash</th></tr></thead>
+          <tbody id="auditBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Panel 4: Cryptographic Erasure Certificate -->
+    <div class="card">
+      <h2>4. Cryptographic Erasure Certificate</h2>
+      <p class="sub">Signed HMAC-SHA256 proof of multi-layer anonymization and referential integrity.</p>
+      <div class="test-bar">
+        <button id="btnCertHtml" class="btn-primary" onclick="openCert('html')" disabled>View HTML Certificate</button>
+        <button id="btnCertJson" onclick="openCert('json')" disabled>Download JSON Certificate</button>
+      </div>
+      <div id="certStatusMsg" style="font-size:12px;color:var(--muted);margin-top:8px;">Run erasure first to generate a certificate.</div>
+      <pre id="certPreview">Run erasure first to generate a certificate.</pre>
+    </div>
+  </div>
+</div>
+
+<script>
+const uid = () => document.getElementById('userIdInput').value.trim() || 'user_402';
+
+async function api(method, path, body) {
+  const opts = { method, headers: {} };
+  if (body !== undefined) {
+    opts.headers['Content-Type'] = 'application/json';
+    opts.body = JSON.stringify(body);
+  }
+  const res = await fetch(path, opts);
+  const text = await res.text();
+  let data;
+  try { data = JSON.parse(text); } catch { data = text; }
+  return { status: res.status, data };
+}
+
+async function loadConsents() {
+  const { data } = await api('GET', '/api/privacy/consents/' + uid());
+  const box = document.getElementById('consentsList');
+  box.innerHTML = '';
+  (data.consents || []).forEach(c => {
+    const row = document.createElement('div');
+    row.className = 'consent-row';
+    const verBadge = `<span style="font-size:11px;padding:2px 6px;border-radius:6px;background:#1e293b;color:#7dd3fc;margin-left:6px;">${c.notice_version || 'v1.0'}</span>`;
+    const reconsentBadge = c.requires_reconsent ? `<span style="font-size:11px;padding:2px 6px;border-radius:6px;background:#78350f;color:#fde68a;margin-left:6px;">RE-CONSENT REQUIRED</span>` : '';
+    const btnLabel = c.requires_reconsent ? 'RE-APPROVE' : (c.granted ? 'GRANTED' : 'WITHDRAWN');
+    const nextGranted = c.requires_reconsent ? true : !c.granted;
+    row.innerHTML = `
+      <div>
+        <div class="consent-title">${c.label}${verBadge}${reconsentBadge}</div>
+        <div class="consent-desc">${c.description}</div>
+      </div>
+      <button class="toggle-btn ${c.granted && !c.requires_reconsent ? 'on' : 'off'}"
+        onclick="toggleConsent('${c.data_field}', '${c.purpose}', ${nextGranted})">
+        ${btnLabel}
+      </button>
+    `;
+    box.appendChild(row);
+  });
+}
+
+async function simulateCmWebhook() {
+  const res = await api('POST', '/api/consent-manager/webhook', {
+    consent_manager_id: 'dpdp_cm_india_01',
+    user_id: uid(),
+    data_field: 'phone',
+    purpose: 'marketing_sms',
+    action: 'WITHDRAW',
+    signature: 'cm-signed-dpdp-2026'
+  });
+  document.getElementById('routeResult').textContent =
+    'DPDP Consent Manager Webhook Dispatched (HTTP ' + res.status + '):\n' + JSON.stringify(res.data, null, 2);
+  await Promise.all([loadConsents(), loadAudit()]);
+}
+
+async function publishPolicyV2() {
+  const res = await api('POST', '/api/privacy/policy/publish', { version: 'v2.0' });
+  document.getElementById('routeResult').textContent =
+    'Policy Update Published (HTTP ' + res.status + '):\n' + JSON.stringify(res.data, null, 2);
+  await Promise.all([loadConsents(), loadAudit()]);
+}
+
+async function toggleConsent(field, purpose, granted) {
+  await api('POST', '/api/privacy/consents/' + uid(), { data_field: field, purpose, granted });
+  await Promise.all([loadConsents(), loadAudit()]);
+}
+
+async function testRoute(method, path) {
+  const res = await api(method, path);
+  document.getElementById('routeResult').textContent =
+    `HTTP ${res.status} (${method} ${path})\n` + JSON.stringify(res.data, null, 2);
+  await loadAudit();
+}
+
+async function loadFootprint() {
+  const { data } = await api('GET', '/api/privacy/footprint/' + uid());
+  const pill = document.getElementById('statusPill');
+  if (data.is_anonymized) {
+    pill.textContent = 'ANONYMIZED';
+    pill.classList.add('erased');
+  } else {
+    pill.textContent = 'ACTIVE';
+    pill.classList.remove('erased');
+  }
+  const L = data.layers || {};
+  const sq = L.sqlite_primary || {};
+  const items = [
+    ['SQLite Users/Orders', `${sq.users || 0} / ${sq.orders || 0}`],
+    ['SQLite Tickets/Mkt', `${sq.tickets || 0} / ${sq.marketing_list || 0}`],
+    ['Session Cache JSON', L.session_cache_json ?? 0],
+    ['Analytics Events JSON', L.analytics_events_json ?? 0],
+    ['Orders Export & Backup', `${L.orders_export_json ?? 0} / ${L.users_backup_json ?? 0}`],
+    ['Flat Logs (app/access)', L.flat_logs ?? 0],
+  ];
+  document.getElementById('footprintGrid').innerHTML = items.map(([k, v]) =>
+    `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`
+  ).join('');
+}
+
+async function loadRetention() {
+  const { data } = await api('GET', '/api/privacy/retention/' + uid());
+  document.getElementById('retentionInfo').textContent = JSON.stringify(data, null, 2);
+}
+
+async function sendNotice() {
+  const { data } = await api('POST', '/api/privacy/retention/' + uid() + '/notice');
+  document.getElementById('retentionInfo').textContent = JSON.stringify(data, null, 2);
+  await loadAudit();
+}
+
+async function triggerExpiry() {
+  const { data } = await api('POST', '/api/privacy/retention/' + uid() + '/expire');
+  document.getElementById('certPreview').textContent = JSON.stringify(data, null, 2);
+  await refreshAll();
+}
+
+async function runErasure() {
+  const { data } = await api('POST', '/api/privacy/erasure/' + uid());
+  document.getElementById('certPreview').textContent = JSON.stringify(data, null, 2);
+  await refreshAll();
+}
+
+async function loadAudit() {
+  const { data } = await api('GET', '/api/privacy/audit?user_id=' + uid());
+  const tbody = document.getElementById('auditBody');
+  tbody.innerHTML = (data.entries || []).slice(0, 25).map(e => `
+    <tr>
+      <td>${e.id}</td>
+      <td><strong>${e.action}</strong></td>
+      <td><code>${e.data_field} &rarr; ${e.purpose}</code></td>
+      <td><code>${(e.prev_hash || '').slice(0, 10)}...</code></td>
+      <td><code>${(e.entry_hash || '').slice(0, 10)}...</code></td>
+    </tr>
+  `).join('');
+}
+
+async function verifyAudit() {
+  const { data } = await api('GET', '/api/privacy/audit/verify');
+  const b = document.getElementById('verifyBanner');
+  b.className = 'banner ' + (data.valid ? 'ok' : 'bad');
+  b.textContent = (data.valid ? 'VERIFIED: ' : 'TAMPER DETECTED: ') + data.reason + ` (Checked ${data.checked_entries}/${data.total_entries} rows)`;
+}
+
+async function simulateTamper() {
+  await api('POST', '/api/privacy/audit/tamper-demo');
+  await verifyAudit();
+  await loadAudit();
+}
+
+async function loadCert() {
+  const res = await api('GET', '/api/privacy/certificate/' + uid());
+  const btnHtml = document.getElementById('btnCertHtml');
+  const btnJson = document.getElementById('btnCertJson');
+  const msg = document.getElementById('certStatusMsg');
+  const hasCert = res.status === 200;
+  btnHtml.disabled = !hasCert;
+  btnJson.disabled = !hasCert;
+  btnHtml.style.opacity = hasCert ? '1' : '0.45';
+  btnJson.style.opacity = hasCert ? '1' : '0.45';
+  btnHtml.style.cursor = hasCert ? 'pointer' : 'not-allowed';
+  btnJson.style.cursor = hasCert ? 'pointer' : 'not-allowed';
+  if (hasCert) {
+    msg.textContent = `Certificate ready: ${res.data.certificate_id}`;
+    msg.style.color = 'var(--ok)';
+    document.getElementById('certPreview').textContent = JSON.stringify(res.data, null, 2);
+  } else {
+    msg.textContent = 'Run erasure first to generate a certificate.';
+    msg.style.color = 'var(--muted)';
+    document.getElementById('certPreview').textContent = 'Run erasure first to generate a certificate.';
+  }
+}
+
+function openCert(fmt) {
+  if (fmt === 'json') {
+    const a = document.createElement('a');
+    a.href = '/api/privacy/certificate/' + uid() + '?format=json&download=1';
+    a.download = 'erasure_certificate_' + uid() + '.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  } else {
+    window.open('/api/privacy/certificate/' + uid() + '?format=html', '_blank');
+  }
+}
+
+async function resetDemo() {
+  const res = await api('POST', '/api/privacy/reset-demo');
+  const banner = document.getElementById('verifyBanner');
+  if (res.status === 200 && res.data.reset) {
+    banner.className = 'banner ok';
+    banner.textContent = res.data.message || 'Demo data reset.';
+    document.getElementById('routeResult').textContent = 'Demo data reset. Click a route test button above to observe live middleware enforcement...';
+    await refreshAll();
+  } else {
+    banner.className = 'banner bad';
+    banner.textContent = 'Reset Error: ' + (res.data.error || JSON.stringify(res.data));
+  }
+}
+
+async function refreshAll() {
+  await Promise.all([loadConsents(), loadFootprint(), loadRetention(), loadAudit(), loadCert()]);
+}
+
+refreshAll();
+</script>
+</body>
+</html>

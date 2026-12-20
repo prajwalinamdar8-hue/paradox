@@ -1,0 +1,14 @@
+{
+  "user_id": "user_409",
+  "created_at": "2026-12-06T19:58:44.923952+00:00",
+  "location_ping": {
+    "city": "Greenfield",
+    "lat": 37.78,
+    "lon": -122.48
+  },
+  "marketing_segments": [
+    "electronics",
+    "seasonal_deals"
+  ],
+  "device_fingerprint": "fp_synth_user_409_v1"
+}

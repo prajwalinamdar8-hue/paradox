@@ -1,0 +1,8 @@
+.venv/
+.pytest_cache/
+__pycache__/
+*.pyc
+*.pyo
+*.apk
+.DS_Store
+seed_app/_clean_snapshot/

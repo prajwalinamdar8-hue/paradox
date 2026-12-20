@@ -1,0 +1,14 @@
+{
+  "user_id": "user_413",
+  "created_at": "2026-12-14T19:58:44.923952+00:00",
+  "location_ping": {
+    "city": "Pinehurst",
+    "lat": 37.82,
+    "lon": -122.52
+  },
+  "marketing_segments": [
+    "electronics",
+    "seasonal_deals"
+  ],
+  "device_fingerprint": "fp_synth_user_413_v1"
+}

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ConsentGuard — Privacy Governance Dashboard</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="guidance-banner">Guidance only, not legal advice</div>
+
+  <header>
+    <div class="brand">
+      <h1>ConsentGuard</h1>
+      <p>Privacy governance middleware &amp; live telemetry (SQLite + JSON Store)</p>
+    </div>
+    <nav>
+      <button class="tab-btn active" data-tab="dashboard">Dashboard</button>
+      <button class="tab-btn" data-tab="limitations">Limitations</button>
+      <button class="tab-btn" data-tab="design">Design Choices</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- MAIN DASHBOARD (Single-Page Live View) -->
+    <section id="tab-dashboard" class="tab-panel active">
+      <div class="grid-2">
+        <!-- 1. Log-Chain Integrity Status -->
+        <div class="card">
+          <h2>
+            <span>1. Log-Chain Integrity (SHA-256 + Ed25519)</span>
+            <span id="chain-badge" class="badge ok">CHECKING...</span>
+          </h2>
+          <div class="row-actions">
+            <button class="primary" onclick="verifyChain()">Verify Chain</button>
+            <button class="warn" onclick="tamperDemo()">Simulate Row Tamper</button>
+            <button onclick="reseedDemo()">Reset / Reseed Demo DB</button>
+          </div>
+          <div id="chain-output" class="output-box">Loading chain status...</div>
+        </div>
+
+        <!-- 2. Seed App Action Tester -->
+        <div class="card">
+          <h2><span>2. Seed E-Commerce App Gate</span></h2>
+          <div class="row-actions">
+            <label for="test-user-select">User:</label>
+            <select id="test-user-select"></select>
+            <button class="primary" onclick="testSendPromo()">Send Promo Email</button>
+            <button onclick="testSendOrderUpdate()">Send Order Update</button>
+            <button onclick="inspectUser()">Inspect User + Orders</button>
+          </div>
+          <div id="shop-output" class="output-box">Select a user (default: user_402) and test middleware-gated actions.</div>
+        </div>
+      </div>
+
+      <!-- 3. Consent Matrix -->
+      <div class="card">
+        <h2>
+          <span>3. Granular Consent Matrix (No Bundled "I Agree")</span>
+          <span style="font-size:0.8rem;color:var(--muted);">One-click grant/withdraw via POST /api/consent</span>
+        </h2>
+        <div class="table-wrap">
+          <table id="consent-matrix-table">
+            <thead>
+              <tr>
+                <th>User ID</th>
+                <th>Name / Email</th>
+                <th>email/order_updates</th>
+                <th>email/marketing</th>
+                <th>phone/delivery</th>
+                <th>location/analytics</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 4. Erasure History & Upcoming Retention Expiries -->
+      <div class="grid-2">
+        <div class="card">
+          <h2><span>4a. Erasure Engine &amp; Certificates</span></h2>
+          <div class="row-actions">
+            <label for="erase-user-select">Target:</label>
+            <select id="erase-user-select"></select>
+            <button class="danger" onclick="eraseSelectedUser()">Erase User (Tombstone)</button>
+          </div>
+          <div class="table-wrap">
+            <table id="certificates-table">
+              <thead>
+                <tr>
+                  <th>Certificate ID</th>
+                  <th>User</th>
+                  <th>Rows Affected</th>
+                  <th>Verified</th>
+                  <th>Links</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>
+            <span>4b. Retention Scheduler</span>
+            <span id="clock-offset-badge" class="badge warn">Offset: +0d</span>
+          </h2>
+          <div class="row-actions">
+            <input id="advance-days-input" type="number" value="10" min="1" max="365" style="width:75px;" />
+            <button class="primary" onclick="advanceTime()">Advance Time by N Days</button>
+            <button class="danger" onclick="purgeExpired()">Purge Expired Fields</button>
+          </div>
+          <div class="table-wrap">
+            <table id="retention-table">
+              <thead>
+                <tr>
+                  <th>User</th>
+                  <th>Layer.Field</th>
+                  <th>Remaining</th>
+                  <th>Status / 7-Day Notice</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. Breach Detection & Incidents List -->
+      <div class="card">
+        <h2>
+          <span>5. Breach Detection &amp; Incidents List</span>
+          <span style="font-size:0.8rem;color:var(--muted);">Middleware Access Log + Rules + Z-Score</span>
+        </h2>
+        <div class="row-actions">
+          <button class="warn" onclick="simulateBulkRead()">Simulate Bulk Read (&gt;5 users/min)</button>
+          <button class="warn" onclick="simulateLargeExport()">Simulate Large Export (20 rows)</button>
+          <button class="warn" onclick="simulateOffHours()">Simulate Off-Hours Access (02:00 UTC)</button>
+          <button onclick="loadIncidents()">Refresh Incidents</button>
+        </div>
+        <div id="incidents-container" class="output-box" style="max-height:320px;">No incidents recorded yet.</div>
+      </div>
+    </section>
+
+    <!-- LIMITATIONS PAGE -->
+    <section id="tab-limitations" class="tab-panel">
+      <div class="card">
+        <h2>Limitations &amp; Scope Boundaries</h2>
+        <p><strong>Guidance only, not legal advice.</strong> ConsentGuard provides technical enforcement and auditability inside this application boundary, but real-world privacy governance has important operational limits:</p>
+        <ul>
+          <li><strong>Third-Party Copies:</strong> Once personal data is shared with external processors (payment gateways, analytics SDKs, shipping couriers, webhook subscribers), local tombstoning cannot automatically erase copies held in third-party systems without downstream API propagation.</li>
+          <li><strong>Backups &amp; Snapshots:</strong> Immutable database backups, disaster-recovery snapshots, and write-ahead logs may retain pre-erasure records until backup retention windows expire or re-encryption/key-shredding occurs.</li>
+          <li><strong>Emails Already Sent:</strong> Promotional or transactional emails already dispatched to external SMTP relays and recipient inboxes cannot be recalled or deleted after delivery.</li>
+          <li><strong>User Devices &amp; Caches:</strong> Data cached in end-user browsers, mobile apps, CDN edge nodes, or downloaded files (such as exported CSVs or printed receipts) remains outside server-side erasure control.</li>
+          <li><strong>Need for Legal Review:</strong> Retention periods, incident notification timelines, regulator report drafts, and lawful-basis choices must be reviewed by qualified legal and privacy counsel for each jurisdiction.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- DESIGN CHOICES PAGE -->
+    <section id="tab-design" class="tab-panel">
+      <div class="card">
+        <h2>Design Choices</h2>
+        <p><strong>Guidance only, not legal advice.</strong> Key architectural decisions in ConsentGuard:</p>
+        <ul>
+          <li><strong>SHA-256 Hash Chains + Ed25519 Signatures:</strong> Storing consent events in a plain mutable SQL table lets an administrator silently flip a consent bit. Chaining <code>SHA256(previous_hash + event)</code> and signing each digest with an Ed25519 private key makes any retroactive edit, deletion, or reordering immediately detectable via <code>/api/consent/verify</code>.</li>
+          <li><strong>Middleware Enforcement:</strong> Placing consent checks and access logging in FastAPI/Starlette middleware centralizes governance at the HTTP boundary. Individual route handlers cannot accidentally bypass consent checks, and every data-access response is uniformly metered for breach detection.</li>
+          <li><strong>Rule-Based + Z-Score Detection:</strong> Deterministic rules (bulk reads &gt; N users/min, large exports, off-hours access) provide transparent, explainable triggers with predictable behavior, while an optional z-score volume check surfaces statistical spikes against each actor's historical baseline without needing heavy ML infrastructure.</li>
+          <li><strong>Tombstoned Erasure:</strong> Overwriting personal columns with pseudonymous tombstones (<code>[ERASED]</code>, <code>erased_&lt;hash&gt;@tombstone.local</code>) preserves referential integrity for financial <code>orders</code> rows while removing personal identifiers across both SQLite and the Layer-2 JSON store.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    ConsentGuard Prototype &mdash; Guidance only, not legal advice.
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

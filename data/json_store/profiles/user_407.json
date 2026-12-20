@@ -1,0 +1,14 @@
+{
+  "user_id": "user_407",
+  "created_at": "2026-12-08T19:58:44.923952+00:00",
+  "location_ping": {
+    "city": "Hilltop",
+    "lat": 37.76,
+    "lon": -122.46
+  },
+  "marketing_segments": [
+    "electronics",
+    "seasonal_deals"
+  ],
+  "device_fingerprint": "fp_synth_user_407_v1"
+}

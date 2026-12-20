@@ -1,0 +1,14 @@
+{
+  "user_id": "user_405",
+  "created_at": "2026-06-27T19:58:44.923952+00:00",
+  "location_ping": {
+    "city": "Oakridge",
+    "lat": 37.74,
+    "lon": -122.44
+  },
+  "marketing_segments": [
+    "electronics",
+    "seasonal_deals"
+  ],
+  "device_fingerprint": "fp_synth_user_405_v1"
+}

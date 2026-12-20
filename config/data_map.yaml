@@ -1,0 +1,86 @@
+# ConsentGuard Data Map & Retention Policy
+# Guidance only, not legal advice.
+
+version: "1.0"
+guidance_notice: "Guidance only, not legal advice"
+
+storage_layers:
+  sqlite:
+    type: "relational"
+    description: "Primary relational database (data/consentguard.db)"
+    tables:
+      users:
+        primary_key: "user_id"
+        erasure_strategy: "tombstone"
+        note: "Personal fields are overwritten with tombstone/pseudonymised values; row is preserved to keep foreign keys intact in orders."
+        fields:
+          name:
+            category: "identity"
+            sensitivity: "medium"
+            retention_days: 365
+            tombstone_value: "[ERASED]"
+          email:
+            category: "contact"
+            sensitivity: "high"
+            retention_days: 365
+            tombstone_value: "erased_{user_id}@tombstone.local"
+          phone:
+            category: "contact"
+            sensitivity: "high"
+            retention_days: 180
+            tombstone_value: null
+          address:
+            category: "location"
+            sensitivity: "high"
+            retention_days: 180
+            tombstone_value: null
+      orders:
+        primary_key: "order_id"
+        foreign_key: "user_id"
+        erasure_strategy: "preserve_non_personal"
+        note: "Financial/order totals and items are preserved for accounting; shipping_note is cleared."
+        fields:
+          shipping_note:
+            category: "delivery"
+            sensitivity: "low"
+            retention_days: 90
+            tombstone_value: "[ERASED]"
+
+  json_store:
+    type: "document_file_store"
+    description: "Secondary key-value / JSON document store (data/json_store/)"
+    collections:
+      user_profiles:
+        path_pattern: "data/json_store/profiles/{user_id}.json"
+        erasure_strategy: "delete_or_tombstone"
+        fields:
+          location_ping:
+            category: "location"
+            sensitivity: "high"
+            retention_days: 30
+          marketing_segments:
+            category: "behavioral"
+            sensitivity: "medium"
+            retention_days: 60
+          device_fingerprint:
+            category: "telemetry"
+            sensitivity: "medium"
+            retention_days: 45
+
+consent_purposes:
+  - field: "email"
+    purpose: "order_updates"
+    description: "Transactional emails about order confirmation and shipping status"
+    default_granted: true
+  - field: "email"
+    purpose: "marketing"
+    description: "Promotional campaigns, discounts, and product newsletters"
+    default_granted: true
+  - field: "phone"
+    purpose: "delivery"
+    description: "SMS or call notifications from courier upon delivery"
+    default_granted: true
+  - field: "location"
+    purpose: "analytics"
+    description: "Approximate location telemetry for regional store analytics"
+    default_granted: false

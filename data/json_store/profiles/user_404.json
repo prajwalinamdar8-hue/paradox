@@ -1,0 +1,13 @@
+{
+  "user_id": "user_404",
+  "created_at": "2026-12-11T19:58:44.923952+00:00",
+  "location_ping": {
+    "city": "Fairview",
+    "lat": 37.73,
+    "lon": -122.43
+  },
+  "marketing_segments": [
+    "accessories"
+  ],
+  "device_fingerprint": "fp_synth_user_404_v1"
+}

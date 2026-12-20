@@ -1,0 +1,13 @@
+{
+  "user_id": "user_410",
+  "created_at": "2026-12-05T19:58:44.923952+00:00",
+  "location_ping": {
+    "city": "Meadowbrook",
+    "lat": 37.79,
+    "lon": -122.49
+  },
+  "marketing_segments": [
+    "accessories"
+  ],
+  "device_fingerprint": "fp_synth_user_410_v1"
+}

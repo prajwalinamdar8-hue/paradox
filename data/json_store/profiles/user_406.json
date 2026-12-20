@@ -1,0 +1,13 @@
+{
+  "user_id": "user_406",
+  "created_at": "2026-12-09T19:58:44.923952+00:00",
+  "location_ping": {
+    "city": "Brookside",
+    "lat": 37.75,
+    "lon": -122.45
+  },
+  "marketing_segments": [
+    "accessories"
+  ],
+  "device_fingerprint": "fp_synth_user_406_v1"
+}
